@@ -46,3 +46,23 @@ Está fora do escopo: qualquer interface gráfica ou web, integração com um ga
 
 ---
 
+
+## Arquitetura, Configuração e Execução
+
+### Estrutura de Pacotes
+- `br.ufal.ic.p2.bikeshare`: Fachada pura GoF (`Facade`).
+- `br.ufal.ic.p2.bikeshare.config`: Parâmetros externos configuráveis via `bikeshare.properties` (`ConfiguracaoSistema`).
+- `br.ufal.ic.p2.bikeshare.core`: Coordenação (`Sistema`), repositório isolado (`RepositorioSistema`), controle transacional com snapshots Memento (`ControleTransacional`) e validadores reutilizáveis.
+- `br.ufal.ic.p2.bikeshare.services`: Regras de negócio separadas por domínio (`UsuarioService`, `EstacaoService`, `AluguelService`, `PlanoService`).
+- `br.ufal.ic.p2.bikeshare.models`: Entidades e hierarquias polimórficas (`Usuario`, `Bicicleta`, `MetodoPagamento`, `Penalidade`, `Plano`, `Estacao`, `Aluguel`).
+- `br.ufal.ic.p2.bikeshare.persistence`: Serialização nativa Java (`PersistenciaSistema`).
+- `br.ufal.ic.p2.bikeshare.exceptions`: Exceção-mãe `BikeshareException` e exceções específicas por cenário de erro.
+
+### Configuração (`bikeshare.properties`)
+Os parâmetros de tarifação, franquia, carência, limite máximo de aluguel, multa e bateria mínima são configuráveis externamente em `bikeshare.properties` na raiz do projeto (BS04).
+
+### Compilação e Execução dos Testes
+```powershell
+javac -cp "lib/*;src" -d out (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName })
+java -cp "lib/*;out" Main
+```

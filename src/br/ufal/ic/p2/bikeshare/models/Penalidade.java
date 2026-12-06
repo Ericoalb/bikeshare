@@ -1,5 +1,7 @@
 package br.ufal.ic.p2.bikeshare.models;
 
+import br.ufal.ic.p2.bikeshare.core.ValidadorTexto;
+import br.ufal.ic.p2.bikeshare.exceptions.*;
 import java.io.Serializable;
 
 public abstract class Penalidade implements Serializable {
@@ -9,21 +11,18 @@ public abstract class Penalidade implements Serializable {
     private final double valor;
     private final String motivo;
 
-    public Penalidade(String tipo, double valor, String motivo) {
-        this.tipo = tipo;
+    public Penalidade(String tipo, double valor, String motivo)
+            throws TipoDePenalidadeInvalidoException, ValorDeveSerPositivoException,
+                   MotivoNaoPodeSerNuloException {
+        this.tipo = ValidadorTexto.exigirNaoNulo(tipo, TipoDePenalidadeInvalidoException::new);
+        if (!Double.isFinite(valor) || valor <= 0.0) {
+            throw new ValorDeveSerPositivoException();
+        }
+        this.motivo = ValidadorTexto.exigirNaoNulo(motivo, MotivoNaoPodeSerNuloException::new);
         this.valor = valor;
-        this.motivo = motivo;
     }
 
-    public String getTipo() {
-        return tipo;
-    }
-
-    public double getValor() {
-        return valor;
-    }
-
-    public String getMotivo() {
-        return motivo;
-    }
+    public String getTipo() { return tipo; }
+    public double getValor() { return valor; }
+    public String getMotivo() { return motivo; }
 }
