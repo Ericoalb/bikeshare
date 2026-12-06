@@ -57,48 +57,48 @@ public class ValidadorUsuario {
         return limpo;
     }
 
-    public static String validarRazaoSocial(String razaoSocial) throws RazaoSocialNaoPodeSerNulaException {
-        return ValidadorTexto.exigirNaoNulo(razaoSocial, RazaoSocialNaoPodeSerNulaException::new);
+    public static String validarRazaoSocial(String razaoSocial) throws RazaoSocialNulaException {
+        return ValidadorTexto.exigirNaoNulo(razaoSocial, RazaoSocialNulaException::new);
     }
 
     public static String validarNumeroCartao(String numero)
-            throws NumeroDoCartaoNaoPodeSerNuloException, NumeroDoCartaoInvalidoException {
-        String limpo = ValidadorTexto.exigirNaoNulo(numero, NumeroDoCartaoNaoPodeSerNuloException::new);
+            throws NumeroCartaoNuloException, NumeroCartaoInvalidoException {
+        String limpo = ValidadorTexto.exigirNaoNulo(numero, NumeroCartaoNuloException::new);
         String apenasDigitos = limpo.replace("-", "");
         if (!limpo.matches(PADRAO_CARTAO) || apenasDigitos.length() < 4) {
-            throw new NumeroDoCartaoInvalidoException();
+            throw new NumeroCartaoInvalidoException();
         }
         return limpo;
     }
 
     public static String validarValidadeCartao(String validade)
-            throws ValidadeDoCartaoNaoPodeSerNulaException, ValidadeDoCartaoInvalidaException {
-        String limpo = ValidadorTexto.exigirNaoNulo(validade, ValidadeDoCartaoNaoPodeSerNulaException::new);
+            throws ValidadeCartaoNulaException, ValidadeCartaoInvalidaException {
+        String limpo = ValidadorTexto.exigirNaoNulo(validade, ValidadeCartaoNulaException::new);
         if (!limpo.matches(PADRAO_VALIDADE)) {
-            throw new ValidadeDoCartaoInvalidaException();
+            throw new ValidadeCartaoInvalidaException();
         }
         return limpo;
     }
 
     public static Double validarPlanoEMensalidade(String plano, String mensalidadeStr)
-            throws PlanoInvalidoException, PlanoNaoPossuiMensalidadeException,
-                   MensalidadeNaoPodeSerNulaException, MensalidadeDeveSerNumericaException,
-                   MensalidadeDeveSerNaoNegativaException {
+            throws PlanoInvalidoException, PlanoSemMensalidadeException,
+                   MensalidadeNulaException, MensalidadeNaoNumericaException,
+                   MensalidadeNegativaException {
         String planoLimpo = ValidadorTexto.exigirNaoNulo(plano, PlanoInvalidoException::new);
         if (!"avulso".equals(planoLimpo) && !"assinante".equals(planoLimpo)) {
             throw new PlanoInvalidoException();
         }
         if ("avulso".equals(planoLimpo)) {
             if (mensalidadeStr != null && !mensalidadeStr.trim().isEmpty()) {
-                throw new PlanoNaoPossuiMensalidadeException();
+                throw new PlanoSemMensalidadeException();
             }
             return null;
         }
         return ValidadorNumerico.converterDouble(
                 mensalidadeStr,
-                MensalidadeNaoPodeSerNulaException::new,
-                MensalidadeDeveSerNumericaException::new,
-                MensalidadeDeveSerNaoNegativaException::new,
+                MensalidadeNulaException::new,
+                MensalidadeNaoNumericaException::new,
+                MensalidadeNegativaException::new,
                 0.0,
                 false
         );

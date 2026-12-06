@@ -6,7 +6,7 @@ public class PenalidadeDano extends Penalidade {
     private static final long serialVersionUID = 1L;
 
     public PenalidadeDano(double valor, String motivo)
-            throws TipoDePenalidadeInvalidoException, ValorDeveSerPositivoException,
+            throws TipoPenalidadeInvalidoException, ValorDeveSerPositivoException,
                    MotivoNaoPodeSerNuloException {
         super("dano", valor, motivo);
     }

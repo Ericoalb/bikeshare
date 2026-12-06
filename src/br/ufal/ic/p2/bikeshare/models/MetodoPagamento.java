@@ -9,7 +9,7 @@ public abstract class MetodoPagamento implements Serializable {
     public abstract String getTipo();
 
     public void validarParaRetirada()
-            throws MetodoDePagamentoNaoCadastradoException, SaldoInsuficienteException {
+            throws MetodoPagamentoAusenteException, SaldoInsuficienteException {
     }
 
     public void debitar(double valor) throws SaldoInsuficienteException {
@@ -27,12 +27,12 @@ public abstract class MetodoPagamento implements Serializable {
         throw new UsuarioNaoUsaPixException();
     }
 
-    public String getSaldoFormatado() throws UsuarioNaoUsaSaldoPreCarregadoException {
-        throw new UsuarioNaoUsaSaldoPreCarregadoException();
+    public String getSaldoFormatado() throws UsuarioSemSaldoException {
+        throw new UsuarioSemSaldoException();
     }
 
     public void adicionarSaldo(double valor)
-            throws UsuarioNaoUsaSaldoPreCarregadoException, ValorDeveSerPositivoException {
-        throw new UsuarioNaoUsaSaldoPreCarregadoException();
+            throws UsuarioSemSaldoException, ValorDeveSerPositivoException {
+        throw new UsuarioSemSaldoException();
     }
 }

@@ -76,26 +76,26 @@ public class Facade {
 
     public String getAtributoBicicleta(String bicicleta, String atributo)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException,
-                   AtributoNaoExisteException, BicicletaNaoPossuiBateriaException {
+                   BicicletaIdNulaException, BicicletaNaoExisteException,
+                   AtributoNaoExisteException, BicicletaSemBateriaException {
         return sistema.getAtributoBicicleta(bicicleta, atributo);
     }
 
     public String getBicicletasDisponiveis(String estacao)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
+                   EstacaoIdNulaException, EstacaoNaoExisteException {
         return sistema.getBicicletasDisponiveis(estacao);
     }
 
     public String getVagasDisponiveis(String estacao)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
+                   EstacaoIdNulaException, EstacaoNaoExisteException {
         return sistema.getVagasDisponiveis(estacao);
     }
 
     public String getEstadoBicicleta(String bicicleta)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException {
+                   BicicletaIdNulaException, BicicletaNaoExisteException {
         return sistema.getEstadoBicicleta(bicicleta);
     }
 
@@ -110,22 +110,22 @@ public class Facade {
 
     public String getHistoricoAlugueis(String usuario)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
+                   UsuarioIdNulaException, UsuarioNaoExisteException,
                    AtributoNaoExisteException {
         return sistema.getHistoricoAlugueis(usuario);
     }
 
     public String getHistoricoAlugueis(String usuario, String atributo)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
+                   UsuarioIdNulaException, UsuarioNaoExisteException,
                    AtributoNaoExisteException {
         return sistema.getHistoricoAlugueis(usuario, atributo);
     }
 
     public String getAtributoAluguel(String aluguel, String atributo)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoAluguelNaoPodeSerNulaException, AluguelNaoExisteException,
-                   AtributoNaoExisteException, AluguelAindaEstaEmAndamentoException {
+                   AluguelIdNulaException, AluguelNaoExisteException,
+                   AtributoNaoExisteException, AluguelEmAndamentoException {
         return sistema.getAtributoAluguel(aluguel, atributo);
     }
 
@@ -150,7 +150,7 @@ public class Facade {
     public String getTotalFaturado(String dataInicial, String dataFinal)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
                    DataNaoPodeSerNulaException, DataInvalidaException,
-                   DataFinalAnteriorADataInicialException {
+                   DataFinalAnteriorException {
         return sistema.getTotalFaturado(dataInicial, dataFinal);
     }
 

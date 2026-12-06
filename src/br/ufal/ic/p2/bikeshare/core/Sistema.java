@@ -12,7 +12,7 @@ public class Sistema implements Serializable {
     private RepositorioSistema repositorio;
     private transient boolean estadoCarregado;
     private transient ConfiguracaoSistema configuracao;
-    private transient ControleTransacional controleTransacional;
+    private transient ControleTransacional transacoes;
     private transient PlanoService planoService;
     private transient UsuarioService usuarioService;
     private transient EstacaoService estacaoService;
@@ -23,11 +23,11 @@ public class Sistema implements Serializable {
         void executar() throws BikeshareException;
     }
 
-    private void garantirInicializacaoComponentes() throws ConfiguracaoInvalidaException {
+    private void inicializarServicos() throws ConfiguracaoInvalidaException {
         if (configuracao == null) {
             configuracao = ConfiguracaoSistema.carregar();
         }
-        if (controleTransacional == null) controleTransacional = new ControleTransacional();
+        if (transacoes == null) transacoes = new ControleTransacional();
         if (planoService == null) planoService = new PlanoService(() -> repositorio, () -> configuracao);
         if (usuarioService == null) {
             usuarioService = new UsuarioService(() -> repositorio, () -> configuracao, planoService);
@@ -39,7 +39,7 @@ public class Sistema implements Serializable {
         }
     }
 
-    private void garantirEstadoCarregado()
+    private void garantirCarga()
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException {
         if (!estadoCarregado) {
             repositorio = PersistenciaSistema.carregar();
@@ -49,7 +49,7 @@ public class Sistema implements Serializable {
             repositorio = new RepositorioSistema();
         }
         repositorio.garantirInicializacao();
-        garantirInicializacaoComponentes();
+        inicializarServicos();
     }
 
     private byte[] clonarEstado() throws ErroAoClonarEstadoException {
@@ -77,8 +77,8 @@ public class Sistema implements Serializable {
     }
 
     private synchronized <T> T executarComando(OperacaoTransacional<T> comando) throws BikeshareException {
-        garantirEstadoCarregado();
-        return controleTransacional.executar(comando, this::clonarEstado, this::restaurarEstado);
+        garantirCarga();
+        return transacoes.executar(comando, this::clonarEstado, this::restaurarEstado);
     }
 
     private synchronized void executarSemRetorno(ComandoSemRetorno comando) throws BikeshareException {
@@ -91,15 +91,15 @@ public class Sistema implements Serializable {
     public synchronized void undo()
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
                    NaoHaComandoADesfazerException, ErroAoClonarEstadoException {
-        garantirEstadoCarregado();
-        controleTransacional.undo(this::clonarEstado, this::restaurarEstado);
+        garantirCarga();
+        transacoes.undo(this::clonarEstado, this::restaurarEstado);
     }
 
     public synchronized void redo()
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
                    NaoHaComandoARefazerException, ErroAoClonarEstadoException {
-        garantirEstadoCarregado();
-        controleTransacional.redo(this::clonarEstado, this::restaurarEstado);
+        garantirCarga();
+        transacoes.redo(this::clonarEstado, this::restaurarEstado);
     }
 
     public synchronized void zerarSistema() throws BikeshareException {
@@ -108,44 +108,44 @@ public class Sistema implements Serializable {
 
     public synchronized void encerrarSistema()
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException, ErroAoSalvarSistemaException {
-        garantirEstadoCarregado();
+        garantirCarga();
         PersistenciaSistema.salvar(repositorio);
     }
 
     public synchronized String criarUsuario(String nome, String email, String senha, String tipo, String cpf)
             throws BikeshareException {
-        return executarComando(() -> usuarioService.criarUsuarioPessoaFisica(
+        return executarComando(() -> usuarioService.criarPessoaFisica(
                 nome, email, senha, tipo, cpf, null, null, false));
     }
 
     public synchronized String criarUsuario(String nome, String email, String senha, String tipo,
                                             String cnpj, String razaoSocial) throws BikeshareException {
-        return executarComando(() -> usuarioService.criarUsuarioPessoaJuridica(
+        return executarComando(() -> usuarioService.criarPessoaJuridica(
                 nome, email, senha, tipo, cnpj, razaoSocial, null, null, false));
     }
 
     public synchronized String criarUsuario(String nome, String email, String senha, String tipo, String cpf,
                                             String plano, String mensalidade) throws BikeshareException {
-        return executarComando(() -> usuarioService.criarUsuarioPessoaFisica(
+        return executarComando(() -> usuarioService.criarPessoaFisica(
                 nome, email, senha, tipo, cpf, plano, mensalidade, true));
     }
 
     public synchronized String criarUsuario(String nome, String email, String senha, String tipo, String cnpj,
                                             String razaoSocial, String plano, String mensalidade)
             throws BikeshareException {
-        return executarComando(() -> usuarioService.criarUsuarioPessoaJuridica(
+        return executarComando(() -> usuarioService.criarPessoaJuridica(
                 nome, email, senha, tipo, cnpj, razaoSocial, plano, mensalidade, true));
     }
 
     public synchronized String getAtributoUsuario(String usuarioId, String atributo) throws BikeshareException {
-        garantirEstadoCarregado();
+        garantirCarga();
         return usuarioService.getAtributoUsuario(usuarioId, atributo);
     }
 
     public synchronized String getUsuarioPorEmail(String email)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
                    EmailNaoPodeSerNuloException, UsuarioNaoExisteException {
-        garantirEstadoCarregado();
+        garantirCarga();
         return usuarioService.getUsuarioPorEmail(email);
     }
 
@@ -176,26 +176,26 @@ public class Sistema implements Serializable {
 
     public synchronized String getVagasDisponiveis(String estacaoId)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
-        garantirEstadoCarregado();
+                   EstacaoIdNulaException, EstacaoNaoExisteException {
+        garantirCarga();
         return estacaoService.getVagasDisponiveis(estacaoId);
     }
 
     public synchronized String getBicicletasDisponiveis(String estacaoId)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
-        garantirEstadoCarregado();
+                   EstacaoIdNulaException, EstacaoNaoExisteException {
+        garantirCarga();
         return estacaoService.getBicicletasDisponiveis(estacaoId);
     }
 
     public synchronized void adicionarBicicleta(String estacaoId, String bicicletaId, String tipo)
             throws BikeshareException {
-        executarSemRetorno(() -> estacaoService.adicionarBicicletaConvencional(estacaoId, bicicletaId, tipo));
+        executarSemRetorno(() -> estacaoService.adicionarConvencional(estacaoId, bicicletaId, tipo));
     }
 
     public synchronized void adicionarBicicleta(String estacaoId, String bicicletaId, String tipo,
                                                 String nivelBateria) throws BikeshareException {
-        executarSemRetorno(() -> estacaoService.adicionarBicicletaEletrica(
+        executarSemRetorno(() -> estacaoService.adicionarEletrica(
                 estacaoId, bicicletaId, tipo, nivelBateria));
     }
 
@@ -205,16 +205,16 @@ public class Sistema implements Serializable {
 
     public synchronized String getAtributoBicicleta(String bicicletaId, String atributo)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException,
-                   AtributoNaoExisteException, BicicletaNaoPossuiBateriaException {
-        garantirEstadoCarregado();
+                   BicicletaIdNulaException, BicicletaNaoExisteException,
+                   AtributoNaoExisteException, BicicletaSemBateriaException {
+        garantirCarga();
         return estacaoService.getAtributoBicicleta(bicicletaId, atributo);
     }
 
     public synchronized String getEstadoBicicleta(String bicicletaId)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException {
-        garantirEstadoCarregado();
+                   BicicletaIdNulaException, BicicletaNaoExisteException {
+        garantirCarga();
         return estacaoService.getEstadoBicicleta(bicicletaId);
     }
 
@@ -231,25 +231,25 @@ public class Sistema implements Serializable {
 
     public synchronized String getAtributoAluguel(String aluguelId, String atributo)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoAluguelNaoPodeSerNulaException, AluguelNaoExisteException,
-                   AtributoNaoExisteException, AluguelAindaEstaEmAndamentoException {
-        garantirEstadoCarregado();
+                   AluguelIdNulaException, AluguelNaoExisteException,
+                   AtributoNaoExisteException, AluguelEmAndamentoException {
+        garantirCarga();
         return aluguelService.getAtributoAluguel(aluguelId, atributo);
     }
 
     public synchronized String getHistoricoAlugueis(String usuarioId)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
+                   UsuarioIdNulaException, UsuarioNaoExisteException,
                    AtributoNaoExisteException {
-        garantirEstadoCarregado();
+        garantirCarga();
         return aluguelService.getHistoricoAlugueis(usuarioId);
     }
 
     public synchronized String getHistoricoAlugueis(String usuarioId, String atributo)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
-                   IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
+                   UsuarioIdNulaException, UsuarioNaoExisteException,
                    AtributoNaoExisteException {
-        garantirEstadoCarregado();
+        garantirCarga();
         return aluguelService.getHistoricoAlugueis(usuarioId, atributo);
     }
 
@@ -276,8 +276,8 @@ public class Sistema implements Serializable {
     public synchronized String getTotalFaturado(String dataInicial, String dataFinal)
             throws ErroAoCarregarSistemaException, ConfiguracaoInvalidaException,
                    DataNaoPodeSerNulaException, DataInvalidaException,
-                   DataFinalAnteriorADataInicialException {
-        garantirEstadoCarregado();
+                   DataFinalAnteriorException {
+        garantirCarga();
         return aluguelService.getTotalFaturado(dataInicial, dataFinal);
     }
 }

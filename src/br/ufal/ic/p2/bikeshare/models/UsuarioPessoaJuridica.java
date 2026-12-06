@@ -11,10 +11,10 @@ public class UsuarioPessoaJuridica extends Usuario {
 
     public UsuarioPessoaJuridica(String id, String nome, String email, String senha, String cnpj,
                                  String razaoSocial, String plano, Double mensalidade)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, NomeNaoPodeSerNuloException,
+            throws UsuarioIdNulaException, NomeNaoPodeSerNuloException,
                    EmailNaoPodeSerNuloException, EmailInvalidoException, SenhaNaoPodeSerNulaException,
-                   TipoInvalidoException, MensalidadeDeveSerNaoNegativaException,
-                   CnpjNaoPodeSerNuloException, CnpjInvalidoException, RazaoSocialNaoPodeSerNulaException {
+                   TipoInvalidoException, MensalidadeNegativaException,
+                   CnpjNaoPodeSerNuloException, CnpjInvalidoException, RazaoSocialNulaException {
         super(id, nome, email, senha, "pessoaJuridica", plano, mensalidade);
         this.cnpj = ValidadorUsuario.validarCnpj(cnpj);
         this.razaoSocial = ValidadorUsuario.validarRazaoSocial(razaoSocial);
@@ -27,16 +27,16 @@ public class UsuarioPessoaJuridica extends Usuario {
         this.cnpj = ValidadorUsuario.validarCnpj(cnpj);
     }
 
-    public void setRazaoSocial(String razaoSocial) throws RazaoSocialNaoPodeSerNulaException {
+    public void setRazaoSocial(String razaoSocial) throws RazaoSocialNulaException {
         this.razaoSocial = ValidadorUsuario.validarRazaoSocial(razaoSocial);
     }
 
     @Override
     protected String getAtributoEspecifico(String atributo)
-            throws AtributoNaoExisteException, UsuarioNaoEhPessoaFisicaException {
+            throws AtributoNaoExisteException, UsuarioNaoPFException {
         if ("cnpj".equals(atributo)) return cnpj;
         if ("razaoSocial".equals(atributo)) return razaoSocial;
-        if ("cpf".equals(atributo)) throw new UsuarioNaoEhPessoaFisicaException();
+        if ("cpf".equals(atributo)) throw new UsuarioNaoPFException();
         throw new AtributoNaoExisteException();
     }
 }

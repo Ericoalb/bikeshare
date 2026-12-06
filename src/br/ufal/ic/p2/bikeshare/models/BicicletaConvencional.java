@@ -7,8 +7,8 @@ public class BicicletaConvencional extends Bicicleta {
     private static final long serialVersionUID = 1L;
 
     public BicicletaConvencional(String id, String estacaoId)
-            throws IdentificacaoBicicletaNaoPodeSerNulaException, TipoInvalidoException,
-                   IdentificacaoEstacaoNaoPodeSerNulaException {
+            throws BicicletaIdNulaException, TipoInvalidoException,
+                   EstacaoIdNulaException {
         super(id, "convencional", estacaoId);
     }
 
@@ -18,15 +18,15 @@ public class BicicletaConvencional extends Bicicleta {
     }
 
     @Override
-    public double calcularTarifaAdicional(long minutos, ConfiguracaoSistema config) {
+    public double calcularAdicional(long minutos, ConfiguracaoSistema config) {
         return 0.0;
     }
 
     @Override
     protected String getAtributoEspecifico(String atributo)
-            throws AtributoNaoExisteException, BicicletaNaoPossuiBateriaException {
+            throws AtributoNaoExisteException, BicicletaSemBateriaException {
         if ("nivelBateria".equals(atributo)) {
-            throw new BicicletaNaoPossuiBateriaException();
+            throw new BicicletaSemBateriaException();
         }
         throw new AtributoNaoExisteException();
     }

@@ -11,34 +11,34 @@ import java.util.function.Supplier;
 
 public class UsuarioService {
 
-    private final Supplier<RepositorioSistema> repositorioSupplier;
+    private final Supplier<RepositorioSistema> repoSupplier;
     private final Supplier<ConfiguracaoSistema> configSupplier;
     private final PlanoService planoService;
 
-    public UsuarioService(Supplier<RepositorioSistema> repositorioSupplier,
+    public UsuarioService(Supplier<RepositorioSistema> repoSupplier,
                           Supplier<ConfiguracaoSistema> configSupplier,
                           PlanoService planoService) {
-        this.repositorioSupplier = repositorioSupplier;
+        this.repoSupplier = repoSupplier;
         this.configSupplier = configSupplier;
         this.planoService = planoService;
     }
 
     public Usuario buscarUsuario(String usuarioId)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException {
+            throws UsuarioIdNulaException, UsuarioNaoExisteException {
         String idLimpo = ValidadorTexto.exigirNaoNulo(
-                usuarioId, IdentificacaoUsuarioNaoPodeSerNulaException::new);
-        Usuario usuario = repositorioSupplier.get().buscarUsuarioPorId(idLimpo);
+                usuarioId, UsuarioIdNulaException::new);
+        Usuario usuario = repoSupplier.get().buscarUsuarioPorId(idLimpo);
         if (usuario == null) {
             throw new UsuarioNaoExisteException();
         }
         return usuario;
     }
 
-    public String criarUsuarioPessoaFisica(String nome, String email, String senha, String tipo,
+    public String criarPessoaFisica(String nome, String email, String senha, String tipo,
                                            String cpf, String plano, String mensalidade, boolean exigirPlano)
             throws BikeshareException {
-        RepositorioSistema repo = repositorioSupplier.get();
-        String[] base = validarDadosBasicosCriacao(nome, email, senha, tipo, "pessoaFisica", repo);
+        RepositorioSistema repo = repoSupplier.get();
+        String[] base = validarDadosComuns(nome, email, senha, tipo, "pessoaFisica", repo);
         String cpfLimpo = ValidadorUsuario.validarCpf(cpf);
         String planoFinal = exigirPlano ? plano.trim() : "avulso";
         Double valorMensalidade = exigirPlano
@@ -49,12 +49,12 @@ public class UsuarioService {
         return id;
     }
 
-    public String criarUsuarioPessoaJuridica(String nome, String email, String senha, String tipo,
+    public String criarPessoaJuridica(String nome, String email, String senha, String tipo,
                                              String cnpj, String razaoSocial,
                                              String plano, String mensalidade, boolean exigirPlano)
             throws BikeshareException {
-        RepositorioSistema repo = repositorioSupplier.get();
-        String[] base = validarDadosBasicosCriacao(nome, email, senha, tipo, "pessoaJuridica", repo);
+        RepositorioSistema repo = repoSupplier.get();
+        String[] base = validarDadosComuns(nome, email, senha, tipo, "pessoaJuridica", repo);
         String cnpjLimpo = ValidadorUsuario.validarCnpj(cnpj);
         String razaoLimpa = ValidadorUsuario.validarRazaoSocial(razaoSocial);
         String planoFinal = exigirPlano ? plano.trim() : "avulso";
@@ -66,7 +66,7 @@ public class UsuarioService {
         return id;
     }
 
-    private String[] validarDadosBasicosCriacao(String nome, String email, String senha, String tipo,
+    private String[] validarDadosComuns(String nome, String email, String senha, String tipo,
                                                  String tipoEsperado, RepositorioSistema repo)
             throws NomeNaoPodeSerNuloException, EmailNaoPodeSerNuloException, EmailInvalidoException,
                    EmailJaCadastradoException, SenhaNaoPodeSerNulaException, TipoInvalidoException {
@@ -78,18 +78,18 @@ public class UsuarioService {
     }
 
     public String getAtributoUsuario(String usuarioId, String atributo)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
-                   AtributoNaoExisteException, PlanoNaoPossuiMensalidadeException,
+            throws UsuarioIdNulaException, UsuarioNaoExisteException,
+                   AtributoNaoExisteException, PlanoSemMensalidadeException,
                    UsuarioNaoUsaCartaoException, UsuarioNaoUsaPixException,
-                   UsuarioNaoUsaSaldoPreCarregadoException, UsuarioNaoEhPessoaFisicaException,
-                   UsuarioNaoEhPessoaJuridicaException {
+                   UsuarioSemSaldoException, UsuarioNaoPFException,
+                   UsuarioNaoPJException {
         return buscarUsuario(usuarioId).getAtributo(atributo);
     }
 
     public String getUsuarioPorEmail(String email)
             throws EmailNaoPodeSerNuloException, UsuarioNaoExisteException {
         String emailBuscado = ValidadorTexto.exigirNaoNulo(email, EmailNaoPodeSerNuloException::new);
-        for (Usuario usuario : repositorioSupplier.get().listarUsuarios()) {
+        for (Usuario usuario : repoSupplier.get().listarUsuarios()) {
             if (usuario.getEmail().equalsIgnoreCase(emailBuscado)) {
                 return usuario.getId();
             }
@@ -100,96 +100,96 @@ public class UsuarioService {
     public void alterarUsuario(String usuarioId, String atributo, String valor) throws BikeshareException {
         Usuario usuario = buscarUsuario(usuarioId);
         String atributoLimpo = ValidadorTexto.exigirNaoNulo(
-                atributo, AtributoNaoPodeSerAlteradoException::new);
-        aplicarAlteracaoAtributo(usuario, atributoLimpo, valor);
+                atributo, AtributoImutavelException::new);
+        aplicarAlteracao(usuario, atributoLimpo, valor);
     }
 
-    private void aplicarAlteracaoAtributo(Usuario usuario, String atributo, String valor)
+    private void aplicarAlteracao(Usuario usuario, String atributo, String valor)
             throws BikeshareException {
         switch (atributo) {
             case "nome": usuario.setNome(ValidadorUsuario.validarNome(valor)); break;
             case "email":
                 usuario.setEmail(ValidadorUsuario.validarEmail(
-                        valor, repositorioSupplier.get().listarUsuarios(), usuario.getId()));
+                        valor, repoSupplier.get().listarUsuarios(), usuario.getId()));
                 break;
             case "senha": usuario.setSenha(ValidadorUsuario.validarSenha(valor)); break;
-            case "plano": alterarPlanoUsuario(usuario, valor); break;
-            case "metodoPagamento": aplicarSaldoPreCarregado(usuario, valor); break;
-            case "saldo": recarregarSaldoUsuario(usuario, valor); break;
-            default: throw new AtributoNaoPodeSerAlteradoException();
+            case "plano": alterarPlano(usuario, valor); break;
+            case "metodoPagamento": ativarSaldo(usuario, valor); break;
+            case "saldo": recarregarSaldo(usuario, valor); break;
+            default: throw new AtributoImutavelException();
         }
     }
 
-    private void aplicarSaldoPreCarregado(Usuario usuario, String valor)
-            throws ValorDeMetodoDePagamentoInvalidoException {
+    private void ativarSaldo(Usuario usuario, String valor)
+            throws MetodoPagamentoInvalidoException {
         if (valor == null || !"saldoPreCarregado".equals(valor.trim())) {
-            throw new ValorDeMetodoDePagamentoInvalidoException();
+            throw new MetodoPagamentoInvalidoException();
         }
-        usuario.configurarSaldoPreCarregado();
+        usuario.usarSaldo();
     }
 
-    private void recarregarSaldoUsuario(Usuario usuario, String valor) throws BikeshareException {
+    private void recarregarSaldo(Usuario usuario, String valor) throws BikeshareException {
         if (!"saldoPreCarregado".equals(usuario.getMetodoPagamento())) {
-            throw new UsuarioNaoUsaSaldoPreCarregadoException();
+            throw new UsuarioSemSaldoException();
         }
-        double recarga = ValidadorNumerico.converterValorMonetarioPositivo(
+        double recarga = ValidadorNumerico.lerValorMonetario(
                 valor, ValorNaoPodeSerNuloException::new,
                 ValorDeveSerNumericoException::new, ValorDeveSerPositivoException::new);
         usuario.adicionarSaldo(recarga);
     }
 
-    private void alterarPlanoUsuario(Usuario usuario, String valor) throws PlanoInvalidoException {
+    private void alterarPlano(Usuario usuario, String valor) throws PlanoInvalidoException {
         String planoNome = ValidadorTexto.exigirNaoNulo(valor, PlanoInvalidoException::new);
         if ("avulso".equals(planoNome)) {
             usuario.aplicarPlanoAvulso();
         } else if ("assinante".equals(planoNome)) {
-            usuario.aplicarPlanoAssinantePadrao(configSupplier.get());
+            usuario.aplicarAssinantePadrao(configSupplier.get());
         } else {
-            usuario.aplicarPlanoCustomizado(planoService.buscarPlanoCustomizado(planoNome));
+            usuario.aplicarPlanoCustom(planoService.buscarPlanoCustom(planoNome));
         }
     }
 
     public void alterarUsuarioPix(String usuarioId, String atributo, String metodoPagamento, String chave)
             throws BikeshareException {
         Usuario usuario = buscarUsuario(usuarioId);
-        validarCabecalhoMetodoPagamento(atributo, metodoPagamento, "pix");
+        validarMetodoHeader(atributo, metodoPagamento, "pix");
         usuario.configurarPix(chave);
     }
 
     public void alterarUsuarioCartao(String usuarioId, String atributo, String metodoPagamento,
                                      String numero, String validade) throws BikeshareException {
         Usuario usuario = buscarUsuario(usuarioId);
-        validarCabecalhoMetodoPagamento(atributo, metodoPagamento, "cartao");
+        validarMetodoHeader(atributo, metodoPagamento, "cartao");
         usuario.configurarCartao(numero, validade);
     }
 
-    private void validarCabecalhoMetodoPagamento(String atributo, String informado, String esperado)
-            throws AtributoNaoPodeSerAlteradoException, ValorDeMetodoDePagamentoInvalidoException {
+    private void validarMetodoHeader(String atributo, String informado, String esperado)
+            throws AtributoImutavelException, MetodoPagamentoInvalidoException {
         if (!"metodoPagamento".equals(atributo)) {
-            throw new AtributoNaoPodeSerAlteradoException();
+            throw new AtributoImutavelException();
         }
         if (!esperado.equals(informado)) {
-            throw new ValorDeMetodoDePagamentoInvalidoException();
+            throw new MetodoPagamentoInvalidoException();
         }
     }
 
     public void removerUsuario(String usuarioId)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
-                   NaoEPossivelRemoverUsuarioComAluguelEmAndamentoException {
+            throws UsuarioIdNulaException, UsuarioNaoExisteException,
+                   UsuarioComAluguelAtivoException {
         Usuario usuario = buscarUsuario(usuarioId);
         if (!"nenhum".equals(usuario.getAluguelAtivo())) {
-            throw new NaoEPossivelRemoverUsuarioComAluguelEmAndamentoException();
+            throw new UsuarioComAluguelAtivoException();
         }
-        repositorioSupplier.get().removerUsuarioPorId(usuario.getId());
+        repoSupplier.get().removerUsuarioPorId(usuario.getId());
     }
 
     public void lancaPenalidade(String usuarioId, String tipo, String valorStr, String motivo)
             throws BikeshareException {
         Usuario usuario = buscarUsuario(usuarioId);
         if (tipo == null || (!"dano".equals(tipo.trim()) && !"usoIndevido".equals(tipo.trim()))) {
-            throw new TipoDePenalidadeInvalidoException();
+            throw new TipoPenalidadeInvalidoException();
         }
-        double valor = ValidadorNumerico.converterValorMonetarioPositivo(
+        double valor = ValidadorNumerico.lerValorMonetario(
                 valorStr, ValorNaoPodeSerNuloException::new,
                 ValorDeveSerNumericoException::new, ValorDeveSerPositivoException::new);
         String motivoLimpo = ValidadorTexto.exigirNaoNulo(motivo, MotivoNaoPodeSerNuloException::new);

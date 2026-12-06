@@ -9,30 +9,30 @@ import java.util.function.Supplier;
 
 public class PlanoService {
 
-    private final Supplier<RepositorioSistema> repositorioSupplier;
+    private final Supplier<RepositorioSistema> repoSupplier;
     private final Supplier<ConfiguracaoSistema> configSupplier;
 
-    public PlanoService(Supplier<RepositorioSistema> repositorioSupplier,
+    public PlanoService(Supplier<RepositorioSistema> repoSupplier,
                         Supplier<ConfiguracaoSistema> configSupplier) {
-        this.repositorioSupplier = repositorioSupplier;
+        this.repoSupplier = repoSupplier;
         this.configSupplier = configSupplier;
     }
 
     public String criarPlano(String nome, String franquiaMinutos,
                              String valorMinutoExcedente, String mensalidade)
             throws BikeshareException {
-        RepositorioSistema repositorio = repositorioSupplier.get();
+        RepositorioSistema repositorio = repoSupplier.get();
         Plano plano = ValidadorPlano.validarECriarPlano(
                 nome, franquiaMinutos, valorMinutoExcedente, mensalidade, repositorio.listarPlanos());
         repositorio.registrarPlano(plano);
         return plano.getNome();
     }
 
-    public Plano buscarPlanoCustomizado(String nomePlano) {
-        return repositorioSupplier.get().buscarPlanoPorNome(nomePlano);
+    public Plano buscarPlanoCustom(String nomePlano) {
+        return repoSupplier.get().buscarPlanoPorNome(nomePlano);
     }
 
-    public Plano resolverPlanoTarifacao(String nomePlano) throws BikeshareException {
+    public Plano resolverPlano(String nomePlano) throws BikeshareException {
         ConfiguracaoSistema config = configSupplier.get();
         if ("avulso".equals(nomePlano)) {
             return Plano.criarAvulso(config);
@@ -40,7 +40,7 @@ public class PlanoService {
         if ("assinante".equals(nomePlano)) {
             return Plano.criarAssinante(config);
         }
-        Plano customizado = repositorioSupplier.get().buscarPlanoPorNome(nomePlano);
+        Plano customizado = repoSupplier.get().buscarPlanoPorNome(nomePlano);
         if (customizado == null) {
             throw new PlanoInvalidoException();
         }

@@ -10,9 +10,9 @@ public class UsuarioPessoaFisica extends Usuario {
 
     public UsuarioPessoaFisica(String id, String nome, String email, String senha, String cpf,
                                String plano, Double mensalidade)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, NomeNaoPodeSerNuloException,
+            throws UsuarioIdNulaException, NomeNaoPodeSerNuloException,
                    EmailNaoPodeSerNuloException, EmailInvalidoException, SenhaNaoPodeSerNulaException,
-                   TipoInvalidoException, MensalidadeDeveSerNaoNegativaException,
+                   TipoInvalidoException, MensalidadeNegativaException,
                    CpfNaoPodeSerNuloException, CpfInvalidoException {
         super(id, nome, email, senha, "pessoaFisica", plano, mensalidade);
         this.cpf = ValidadorUsuario.validarCpf(cpf);
@@ -26,12 +26,12 @@ public class UsuarioPessoaFisica extends Usuario {
 
     @Override
     protected String getAtributoEspecifico(String atributo)
-            throws AtributoNaoExisteException, UsuarioNaoEhPessoaJuridicaException {
+            throws AtributoNaoExisteException, UsuarioNaoPJException {
         if ("cpf".equals(atributo)) {
             return cpf;
         }
         if ("cnpj".equals(atributo) || "razaoSocial".equals(atributo)) {
-            throw new UsuarioNaoEhPessoaJuridicaException();
+            throw new UsuarioNaoPJException();
         }
         throw new AtributoNaoExisteException();
     }

@@ -11,24 +11,24 @@ import java.util.function.Supplier;
 
 public class EstacaoService {
 
-    private final Supplier<RepositorioSistema> repositorioSupplier;
+    private final Supplier<RepositorioSistema> repoSupplier;
     private final Supplier<ConfiguracaoSistema> configSupplier;
 
-    public EstacaoService(Supplier<RepositorioSistema> repositorioSupplier,
+    public EstacaoService(Supplier<RepositorioSistema> repoSupplier,
                           Supplier<ConfiguracaoSistema> configSupplier) {
-        this.repositorioSupplier = repositorioSupplier;
+        this.repoSupplier = repoSupplier;
         this.configSupplier = configSupplier;
     }
 
     public Estacao buscarEstacao(String estacaoId)
-            throws IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
-        return ValidadorBicicleta.validarEstacao(estacaoId, repositorioSupplier.get());
+            throws EstacaoIdNulaException, EstacaoNaoExisteException {
+        return ValidadorBicicleta.validarEstacao(estacaoId, repoSupplier.get());
     }
 
     public Bicicleta buscarBicicleta(String bicicletaId)
-            throws IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException {
+            throws BicicletaIdNulaException, BicicletaNaoExisteException {
         String idLimpo = ValidadorBicicleta.validarBicicletaId(bicicletaId);
-        Bicicleta bicicleta = repositorioSupplier.get().buscarBicicletaPorId(idLimpo);
+        Bicicleta bicicleta = repoSupplier.get().buscarBicicletaPorId(idLimpo);
         if (bicicleta == null) {
             throw new BicicletaNaoExisteException();
         }
@@ -40,21 +40,21 @@ public class EstacaoService {
         String enderecoLimpo = ValidadorEstacao.validarEndereco(endereco);
         int cap = ValidadorEstacao.validarCapacidade(capacidade);
 
-        RepositorioSistema repo = repositorioSupplier.get();
+        RepositorioSistema repo = repoSupplier.get();
         String id = repo.gerarProximoIdEstacao();
         repo.registrarEstacao(new Estacao(id, nomeLimpo, enderecoLimpo, cap));
         return id;
     }
 
     public String getVagasDisponiveis(String estacaoId)
-            throws IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
+            throws EstacaoIdNulaException, EstacaoNaoExisteException {
         return String.valueOf(buscarEstacao(estacaoId).getVagasDisponiveis());
     }
 
     public String getBicicletasDisponiveis(String estacaoId)
-            throws IdentificacaoEstacaoNaoPodeSerNulaException, EstacaoNaoExisteException {
+            throws EstacaoIdNulaException, EstacaoNaoExisteException {
         Estacao estacao = buscarEstacao(estacaoId);
-        RepositorioSistema repo = repositorioSupplier.get();
+        RepositorioSistema repo = repoSupplier.get();
         ConfiguracaoSistema config = configSupplier.get();
         int disponiveis = 0;
         for (String bicicletaId : estacao.getBicicletasIds()) {
@@ -66,24 +66,24 @@ public class EstacaoService {
         return String.valueOf(disponiveis);
     }
 
-    public void adicionarBicicletaConvencional(String estacaoId, String bicicletaId, String tipo)
+    public void adicionarConvencional(String estacaoId, String bicicletaId, String tipo)
             throws BikeshareException {
-        RepositorioSistema repo = repositorioSupplier.get();
+        RepositorioSistema repo = repoSupplier.get();
         Estacao estacao = buscarEstacao(estacaoId);
         String idLimpo = ValidadorBicicleta.validarBicicletaNova(bicicletaId, repo);
-        if ("eletrica".equals(tipo)) throw new NivelBateriaNaoPodeSerNuloException();
+        if ("eletrica".equals(tipo)) throw new BateriaNulaException();
         if (!"convencional".equals(tipo)) throw new TipoInvalidoException();
         BicicletaConvencional bicicleta = new BicicletaConvencional(idLimpo, estacao.getId());
         estacao.adicionarBicicleta(bicicleta.getId());
         repo.registrarBicicleta(bicicleta);
     }
 
-    public void adicionarBicicletaEletrica(String estacaoId, String bicicletaId, String tipo, String bateriaStr)
+    public void adicionarEletrica(String estacaoId, String bicicletaId, String tipo, String bateriaStr)
             throws BikeshareException {
-        RepositorioSistema repo = repositorioSupplier.get();
+        RepositorioSistema repo = repoSupplier.get();
         Estacao estacao = buscarEstacao(estacaoId);
         String idLimpo = ValidadorBicicleta.validarBicicletaNova(bicicletaId, repo);
-        if ("convencional".equals(tipo)) throw new BicicletaNaoPossuiBateriaException();
+        if ("convencional".equals(tipo)) throw new BicicletaSemBateriaException();
         if (!"eletrica".equals(tipo)) throw new TipoInvalidoException();
         int bateria = ValidadorBicicleta.validarNivelBateria(bateriaStr);
         BicicletaEletrica bicicleta = new BicicletaEletrica(idLimpo, estacao.getId(), bateria);
@@ -95,27 +95,27 @@ public class EstacaoService {
         Estacao estacao = buscarEstacao(estacaoId);
         Bicicleta bicicleta = buscarBicicleta(bicicletaId);
         if (!estacao.contemBicicleta(bicicleta.getId())) {
-            throw new BicicletaNaoEstaNestaEstacaoException();
+            throw new BicicletaForaDaEstacaoException();
         }
         bicicleta.validarRemocao();
         estacao.removerBicicleta(bicicleta.getId());
-        repositorioSupplier.get().removerBicicletaPorId(bicicleta.getId());
+        repoSupplier.get().removerBicicletaPorId(bicicleta.getId());
     }
 
     public String getAtributoBicicleta(String bicicletaId, String atributo)
-            throws IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException,
-                   AtributoNaoExisteException, BicicletaNaoPossuiBateriaException {
+            throws BicicletaIdNulaException, BicicletaNaoExisteException,
+                   AtributoNaoExisteException, BicicletaSemBateriaException {
         return buscarBicicleta(bicicletaId).getAtributo(atributo);
     }
 
     public String getEstadoBicicleta(String bicicletaId)
-            throws IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaNaoExisteException {
+            throws BicicletaIdNulaException, BicicletaNaoExisteException {
         return buscarBicicleta(bicicletaId).getEstado();
     }
 
     public void lancaDefeito(String bicicletaId, String descricao) throws BikeshareException {
         Bicicleta bicicleta = buscarBicicleta(bicicletaId);
-        ValidadorTexto.exigirNaoNulo(descricao, DescricaoNaoPodeSerNulaException::new);
+        ValidadorTexto.exigirNaoNulo(descricao, DescricaoNulaException::new);
         bicicleta.lancarDefeito();
     }
 

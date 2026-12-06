@@ -8,18 +8,18 @@ public class ValidadorEstacao {
         return ValidadorTexto.exigirNaoNulo(nome, NomeNaoPodeSerNuloException::new);
     }
 
-    public static String validarEndereco(String endereco) throws EnderecoNaoPodeSerNuloException {
-        return ValidadorTexto.exigirNaoNulo(endereco, EnderecoNaoPodeSerNuloException::new);
+    public static String validarEndereco(String endereco) throws EnderecoNuloException {
+        return ValidadorTexto.exigirNaoNulo(endereco, EnderecoNuloException::new);
     }
 
     public static int validarCapacidade(String capacidadeStr)
-            throws CapacidadeNaoPodeSerNulaException, CapacidadeDeveSerNumericaException,
-                   CapacidadeDeveSerPositivaException {
+            throws CapacidadeNulaException, CapacidadeNaoNumericaException,
+                   CapacidadeNaoPositivaException {
         return ValidadorNumerico.converterInteiro(
                 capacidadeStr,
-                CapacidadeNaoPodeSerNulaException::new,
-                CapacidadeDeveSerNumericaException::new,
-                CapacidadeDeveSerPositivaException::new,
+                CapacidadeNulaException::new,
+                CapacidadeNaoNumericaException::new,
+                CapacidadeNaoPositivaException::new,
                 1,
                 Integer.MAX_VALUE
         );

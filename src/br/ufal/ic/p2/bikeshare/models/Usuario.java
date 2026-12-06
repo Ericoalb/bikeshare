@@ -23,21 +23,21 @@ public abstract class Usuario implements Serializable {
     private String aluguelAtivo = "nenhum";
     private double totalPendencias = 0.0;
     private List<Penalidade> penalidades = new ArrayList<>();
-    private MetodoPagamento metodoPagamento = new MetodoPagamentoNenhum();
-    private MetodoPagamentoSaldoPreCarregado carteiraPreCarregada = new MetodoPagamentoSaldoPreCarregado();
+    private MetodoPagamento metodoPagamento = new PagamentoAusente();
+    private PagamentoSaldo carteiraSaldo = new PagamentoSaldo();
 
     public Usuario(String id, String nome, String email, String senha, String tipo,
                    String plano, Double mensalidade)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, NomeNaoPodeSerNuloException,
+            throws UsuarioIdNulaException, NomeNaoPodeSerNuloException,
                    EmailNaoPodeSerNuloException, EmailInvalidoException, SenhaNaoPodeSerNulaException,
-                   TipoInvalidoException, MensalidadeDeveSerNaoNegativaException {
-        this.id = ValidadorTexto.exigirNaoNulo(id, IdentificacaoUsuarioNaoPodeSerNulaException::new);
+                   TipoInvalidoException, MensalidadeNegativaException {
+        this.id = ValidadorTexto.exigirNaoNulo(id, UsuarioIdNulaException::new);
         setNome(nome);
         setEmail(email);
         setSenha(senha);
         this.tipo = ValidadorTexto.exigirNaoNulo(tipo, TipoInvalidoException::new);
         if (mensalidade != null && (!Double.isFinite(mensalidade) || mensalidade < 0.0)) {
-            throw new MensalidadeDeveSerNaoNegativaException();
+            throw new MensalidadeNegativaException();
         }
         this.plano = (plano == null || plano.trim().isEmpty()) ? "avulso" : plano;
         this.mensalidade = mensalidade;
@@ -84,14 +84,14 @@ public abstract class Usuario implements Serializable {
         this.mensalidade = null;
     }
 
-    public void aplicarPlanoAssinantePadrao(ConfiguracaoSistema config) {
+    public void aplicarAssinantePadrao(ConfiguracaoSistema config) {
         if (!"assinante".equals(this.plano)) {
             this.plano = "assinante";
-            this.mensalidade = config.getMensalidadeAssinantePadrao();
+            this.mensalidade = config.getMensalidadeAssinante();
         }
     }
 
-    public void aplicarPlanoCustomizado(Plano planoCustom) throws PlanoInvalidoException {
+    public void aplicarPlanoCustom(Plano planoCustom) throws PlanoInvalidoException {
         if (planoCustom == null) {
             throw new PlanoInvalidoException();
         }
@@ -99,22 +99,22 @@ public abstract class Usuario implements Serializable {
         this.mensalidade = planoCustom.getMensalidade();
     }
 
-    public void configurarSaldoPreCarregado() {
-        this.metodoPagamento = carteiraPreCarregada;
+    public void usarSaldo() {
+        this.metodoPagamento = carteiraSaldo;
     }
 
-    public void configurarPix(String chavePix) throws ChavePixNaoPodeSerNulaException {
-        this.metodoPagamento = new MetodoPagamentoPix(chavePix);
+    public void configurarPix(String chavePix) throws ChavePixNulaException {
+        this.metodoPagamento = new PagamentoPix(chavePix);
     }
 
     public void configurarCartao(String numeroCartao, String validadeCartao)
-            throws NumeroDoCartaoNaoPodeSerNuloException, NumeroDoCartaoInvalidoException,
-                   ValidadeDoCartaoNaoPodeSerNulaException, ValidadeDoCartaoInvalidaException {
-        this.metodoPagamento = new MetodoPagamentoCartao(numeroCartao, validadeCartao);
+            throws NumeroCartaoNuloException, NumeroCartaoInvalidoException,
+                   ValidadeCartaoNulaException, ValidadeCartaoInvalidaException {
+        this.metodoPagamento = new PagamentoCartao(numeroCartao, validadeCartao);
     }
 
     public void adicionarSaldo(double valor)
-            throws UsuarioNaoUsaSaldoPreCarregadoException, ValorDeveSerPositivoException {
+            throws UsuarioSemSaldoException, ValorDeveSerPositivoException {
         metodoPagamento.adicionarSaldo(valor);
     }
 
@@ -130,18 +130,18 @@ public abstract class Usuario implements Serializable {
         this.estado = "inadimplente";
     }
 
-    public void validarAptoParaAluguel()
-            throws UsuarioInadimplenteException, UsuarioJaPossuiUmAluguelEmAndamentoException {
+    public void validarParaAluguel()
+            throws UsuarioInadimplenteException, UsuarioComAluguelException {
         if ("inadimplente".equals(estado)) {
             throw new UsuarioInadimplenteException();
         }
         if (!"nenhum".equals(aluguelAtivo)) {
-            throw new UsuarioJaPossuiUmAluguelEmAndamentoException();
+            throw new UsuarioComAluguelException();
         }
     }
 
-    public void validarMetodoPagamentoParaRetirada()
-            throws MetodoDePagamentoNaoCadastradoException, SaldoInsuficienteException {
+    public void validarPagamento()
+            throws MetodoPagamentoAusenteException, SaldoInsuficienteException {
         metodoPagamento.validarParaRetirada();
     }
 
@@ -149,9 +149,9 @@ public abstract class Usuario implements Serializable {
         metodoPagamento.debitar(valor);
     }
 
-    public void iniciarAluguel(String aluguelId) throws IdentificacaoAluguelNaoPodeSerNulaException {
+    public void iniciarAluguel(String aluguelId) throws AluguelIdNulaException {
         this.aluguelAtivo = ValidadorTexto.exigirNaoNulo(
-                aluguelId, IdentificacaoAluguelNaoPodeSerNulaException::new);
+                aluguelId, AluguelIdNulaException::new);
     }
 
     public void finalizarAluguel() {
@@ -159,22 +159,22 @@ public abstract class Usuario implements Serializable {
     }
 
     public String getAtributo(String atributo)
-            throws AtributoNaoExisteException, PlanoNaoPossuiMensalidadeException,
+            throws AtributoNaoExisteException, PlanoSemMensalidadeException,
                    UsuarioNaoUsaCartaoException, UsuarioNaoUsaPixException,
-                   UsuarioNaoUsaSaldoPreCarregadoException, UsuarioNaoEhPessoaFisicaException,
-                   UsuarioNaoEhPessoaJuridicaException {
+                   UsuarioSemSaldoException, UsuarioNaoPFException,
+                   UsuarioNaoPJException {
         if (atributo == null || atributo.trim().isEmpty()) {
             throw new AtributoNaoExisteException();
         }
-        String basico = obterAtributoBasico(atributo);
+        String basico = atributoBasico(atributo);
         if (basico != null) return basico;
-        String pagamento = obterAtributoPagamento(atributo);
+        String pagamento = atributoPagamento(atributo);
         if (pagamento != null) return pagamento;
-        if ("mensalidade".equals(atributo)) return obterMensalidadeFormatada();
+        if ("mensalidade".equals(atributo)) return formatarMensalidade();
         return getAtributoEspecifico(atributo);
     }
 
-    private String obterAtributoBasico(String atributo) {
+    private String atributoBasico(String atributo) {
         switch (atributo) {
             case "nome": return getNome();
             case "email": return getEmail();
@@ -189,9 +189,9 @@ public abstract class Usuario implements Serializable {
         }
     }
 
-    private String obterAtributoPagamento(String atributo)
+    private String atributoPagamento(String atributo)
             throws UsuarioNaoUsaCartaoException, UsuarioNaoUsaPixException,
-                   UsuarioNaoUsaSaldoPreCarregadoException {
+                   UsuarioSemSaldoException {
         switch (atributo) {
             case "numeroCartao": return metodoPagamento.getNumeroCartao();
             case "validadeCartao": return metodoPagamento.getValidadeCartao();
@@ -201,14 +201,14 @@ public abstract class Usuario implements Serializable {
         }
     }
 
-    private String obterMensalidadeFormatada() throws PlanoNaoPossuiMensalidadeException {
+    private String formatarMensalidade() throws PlanoSemMensalidadeException {
         if ("avulso".equals(plano) || mensalidade == null) {
-            throw new PlanoNaoPossuiMensalidadeException();
+            throw new PlanoSemMensalidadeException();
         }
         return String.format(Locale.GERMAN, "%.2f", mensalidade);
     }
 
     protected abstract String getAtributoEspecifico(String atributo)
-            throws AtributoNaoExisteException, UsuarioNaoEhPessoaFisicaException,
-                   UsuarioNaoEhPessoaJuridicaException;
+            throws AtributoNaoExisteException, UsuarioNaoPFException,
+                   UsuarioNaoPJException;
 }

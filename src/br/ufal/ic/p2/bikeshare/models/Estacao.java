@@ -17,9 +17,9 @@ public class Estacao implements Serializable {
     private final List<String> bicicletasIds = new ArrayList<>();
 
     public Estacao(String id, String nome, String endereco, int capacidade)
-            throws IdentificacaoEstacaoNaoPodeSerNulaException, NomeNaoPodeSerNuloException,
-                   EnderecoNaoPodeSerNuloException, CapacidadeDeveSerPositivaException {
-        this.id = ValidadorTexto.exigirNaoNulo(id, IdentificacaoEstacaoNaoPodeSerNulaException::new);
+            throws EstacaoIdNulaException, NomeNaoPodeSerNuloException,
+                   EnderecoNuloException, CapacidadeNaoPositivaException {
+        this.id = ValidadorTexto.exigirNaoNulo(id, EstacaoIdNulaException::new);
         setNome(nome);
         setEndereco(endereco);
         setCapacidade(capacidade);
@@ -34,13 +34,13 @@ public class Estacao implements Serializable {
         this.nome = ValidadorTexto.exigirNaoNulo(nome, NomeNaoPodeSerNuloException::new);
     }
 
-    public void setEndereco(String endereco) throws EnderecoNaoPodeSerNuloException {
-        this.endereco = ValidadorTexto.exigirNaoNulo(endereco, EnderecoNaoPodeSerNuloException::new);
+    public void setEndereco(String endereco) throws EnderecoNuloException {
+        this.endereco = ValidadorTexto.exigirNaoNulo(endereco, EnderecoNuloException::new);
     }
 
-    public void setCapacidade(int capacidade) throws CapacidadeDeveSerPositivaException {
+    public void setCapacidade(int capacidade) throws CapacidadeNaoPositivaException {
         if (capacidade <= 0 || capacidade < bicicletasIds.size()) {
-            throw new CapacidadeDeveSerPositivaException();
+            throw new CapacidadeNaoPositivaException();
         }
         this.capacidade = capacidade;
     }
@@ -54,15 +54,15 @@ public class Estacao implements Serializable {
     }
 
     public void adicionarBicicleta(String bicicletaId)
-            throws IdentificacaoBicicletaNaoPodeSerNulaException, BicicletaJaExisteException,
-                   EstacaoSemVagasDisponiveisException {
+            throws BicicletaIdNulaException, BicicletaJaExisteException,
+                   EstacaoSemVagasException {
         String idLimpo = ValidadorTexto.exigirNaoNulo(
-                bicicletaId, IdentificacaoBicicletaNaoPodeSerNulaException::new);
+                bicicletaId, BicicletaIdNulaException::new);
         if (bicicletasIds.contains(idLimpo)) {
             throw new BicicletaJaExisteException();
         }
         if (getVagasDisponiveis() <= 0) {
-            throw new EstacaoSemVagasDisponiveisException();
+            throw new EstacaoSemVagasException();
         }
         bicicletasIds.add(idLimpo);
     }

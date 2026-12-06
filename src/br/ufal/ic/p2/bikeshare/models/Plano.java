@@ -14,17 +14,17 @@ public class Plano implements Serializable {
     private final double mensalidade;
 
     public Plano(String nome, int franquiaMinutos, double valorMinutoExcedente, double mensalidade)
-            throws NomeDoPlanoNaoPodeSerNuloException, FranquiaDeveSerNaoNegativaException,
-                   ValorDoMinutoExcedenteDeveSerNaoNegativoException, MensalidadeDeveSerNaoNegativaException {
-        this.nome = ValidadorTexto.exigirNaoNulo(nome, NomeDoPlanoNaoPodeSerNuloException::new);
+            throws NomePlanoNuloException, FranquiaNegativaException,
+                   ExcedenteNegativoException, MensalidadeNegativaException {
+        this.nome = ValidadorTexto.exigirNaoNulo(nome, NomePlanoNuloException::new);
         if (franquiaMinutos < 0) {
-            throw new FranquiaDeveSerNaoNegativaException();
+            throw new FranquiaNegativaException();
         }
         if (!Double.isFinite(valorMinutoExcedente) || valorMinutoExcedente < 0) {
-            throw new ValorDoMinutoExcedenteDeveSerNaoNegativoException();
+            throw new ExcedenteNegativoException();
         }
         if (!Double.isFinite(mensalidade) || mensalidade < 0) {
-            throw new MensalidadeDeveSerNaoNegativaException();
+            throw new MensalidadeNegativaException();
         }
         this.franquiaMinutos = franquiaMinutos;
         this.valorMinutoExcedente = valorMinutoExcedente;
@@ -32,15 +32,15 @@ public class Plano implements Serializable {
     }
 
     public static Plano criarAvulso(ConfiguracaoSistema config) throws BikeshareException {
-        return new Plano("avulso", 0, config.getTarifaAvulsoPorMinuto(), 0.0);
+        return new Plano("avulso", 0, config.getTarifaAvulso(), 0.0);
     }
 
     public static Plano criarAssinante(ConfiguracaoSistema config) throws BikeshareException {
         return new Plano(
                 "assinante",
-                config.getFranquiaAssinanteMinutos(),
-                config.getTarifaAssinanteExcedentePorMinuto(),
-                config.getMensalidadeAssinantePadrao());
+                config.getFranquiaAssinante(),
+                config.getExcedenteAssinante(),
+                config.getMensalidadeAssinante());
     }
 
     public String getNome() { return nome; }

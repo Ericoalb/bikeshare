@@ -14,12 +14,12 @@ public abstract class Bicicleta implements Serializable {
     private String estacaoId;
 
     public Bicicleta(String id, String tipo, String estacaoId)
-            throws IdentificacaoBicicletaNaoPodeSerNulaException, TipoInvalidoException,
-                   IdentificacaoEstacaoNaoPodeSerNulaException {
-        this.id = ValidadorTexto.exigirNaoNulo(id, IdentificacaoBicicletaNaoPodeSerNulaException::new);
+            throws BicicletaIdNulaException, TipoInvalidoException,
+                   EstacaoIdNulaException {
+        this.id = ValidadorTexto.exigirNaoNulo(id, BicicletaIdNulaException::new);
         this.tipo = ValidadorTexto.exigirNaoNulo(tipo, TipoInvalidoException::new);
         this.estacaoId = ValidadorTexto.exigirNaoNulo(
-                estacaoId, IdentificacaoEstacaoNaoPodeSerNulaException::new);
+                estacaoId, EstacaoIdNulaException::new);
     }
 
     public String getId() { return id; }
@@ -29,69 +29,69 @@ public abstract class Bicicleta implements Serializable {
 
     public abstract boolean isDisponivelParaUso(ConfiguracaoSistema config);
 
-    public abstract double calcularTarifaAdicional(long minutos, ConfiguracaoSistema config);
+    public abstract double calcularAdicional(long minutos, ConfiguracaoSistema config);
 
-    public void validarDisponibilidadeParaRetirada(ConfiguracaoSistema config)
-            throws BicicletaNaoEstaDisponivelException, NivelDeBateriaInsuficienteException {
+    public void validarRetirada(ConfiguracaoSistema config)
+            throws BicicletaIndisponivelException, BateriaInsuficienteException {
         if (!"disponivel".equals(estado)) {
-            throw new BicicletaNaoEstaDisponivelException();
+            throw new BicicletaIndisponivelException();
         }
     }
 
-    public void validarRemocao() throws BicicletaNaoEstaDisponivelException {
+    public void validarRemocao() throws BicicletaIndisponivelException {
         if (!"disponivel".equals(estado)) {
-            throw new BicicletaNaoEstaDisponivelException();
+            throw new BicicletaIndisponivelException();
         }
     }
 
-    public void marcarEmUso() throws BicicletaNaoEstaDisponivelException {
+    public void marcarEmUso() throws BicicletaIndisponivelException {
         if (!"disponivel".equals(estado)) {
-            throw new BicicletaNaoEstaDisponivelException();
+            throw new BicicletaIndisponivelException();
         }
         this.estado = "emUso";
         this.estacaoId = "nenhuma";
     }
 
     public void devolverParaEstacao(String estacaoDestinoId)
-            throws IdentificacaoEstacaoNaoPodeSerNulaException, AluguelNaoEstaEmAndamentoException {
+            throws EstacaoIdNulaException, AluguelNaoAtivoException {
         if (!"emUso".equals(estado)) {
-            throw new AluguelNaoEstaEmAndamentoException();
+            throw new AluguelNaoAtivoException();
         }
         this.estacaoId = ValidadorTexto.exigirNaoNulo(
-                estacaoDestinoId, IdentificacaoEstacaoNaoPodeSerNulaException::new);
+                estacaoDestinoId, EstacaoIdNulaException::new);
         this.estado = "disponivel";
     }
 
     public void enviarParaManutencao(String estacaoDestinoId)
-            throws IdentificacaoEstacaoNaoPodeSerNulaException, AluguelNaoEstaEmAndamentoException {
+            throws EstacaoIdNulaException, AluguelNaoAtivoException {
         if (!"emUso".equals(estado)) {
-            throw new AluguelNaoEstaEmAndamentoException();
+            throw new AluguelNaoAtivoException();
         }
         this.estacaoId = ValidadorTexto.exigirNaoNulo(
-                estacaoDestinoId, IdentificacaoEstacaoNaoPodeSerNulaException::new);
+                estacaoDestinoId, EstacaoIdNulaException::new);
         this.estado = "emManutencao";
     }
 
     public void lancarDefeito()
-            throws NaoEPossivelLancarDefeitoEmBicicletaEmUsoException, BicicletaJaEstaEmManutencaoException {
+            throws BicicletaEmUsoException, BicicletaEmManutencaoException {
         if ("emUso".equals(estado)) {
-            throw new NaoEPossivelLancarDefeitoEmBicicletaEmUsoException();
+            throw new BicicletaEmUsoException();
         }
         if ("emManutencao".equals(estado)) {
-            throw new BicicletaJaEstaEmManutencaoException();
+            throw new BicicletaEmManutencaoException();
         }
         this.estado = "emManutencao";
     }
 
-    public void concluirManutencao() throws BicicletaNaoEstaEmManutencaoException {
+    public void concluirManutencao() throws BicicletaNaoEmManutencaoException {
         if (!"emManutencao".equals(estado)) {
-            throw new BicicletaNaoEstaEmManutencaoException();
+            throw new BicicletaNaoEmManutencaoException();
         }
         this.estado = "disponivel";
     }
 
     public String getAtributo(String atributo)
-            throws AtributoNaoExisteException, BicicletaNaoPossuiBateriaException {
+            throws AtributoNaoExisteException, BicicletaSemBateriaException {
         if (atributo == null || atributo.trim().isEmpty()) {
             throw new AtributoNaoExisteException();
         }
@@ -108,5 +108,5 @@ public abstract class Bicicleta implements Serializable {
     }
 
     protected abstract String getAtributoEspecifico(String atributo)
-            throws AtributoNaoExisteException, BicicletaNaoPossuiBateriaException;
+            throws AtributoNaoExisteException, BicicletaSemBateriaException;
 }

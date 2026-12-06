@@ -31,7 +31,7 @@ public class ValidadorNumerico {
     }
 
     public static <E1 extends BikeshareException, E2 extends BikeshareException, E3 extends BikeshareException>
-    double converterValorMonetarioPositivo(String valorStr,
+    double lerValorMonetario(String valorStr,
                                            Supplier<E1> erroNulo,
                                            Supplier<E2> erroNumerico,
                                            Supplier<E3> erroPositivo) throws E1, E2, E3 {

@@ -12,9 +12,9 @@ public abstract class Penalidade implements Serializable {
     private final String motivo;
 
     public Penalidade(String tipo, double valor, String motivo)
-            throws TipoDePenalidadeInvalidoException, ValorDeveSerPositivoException,
+            throws TipoPenalidadeInvalidoException, ValorDeveSerPositivoException,
                    MotivoNaoPodeSerNuloException {
-        this.tipo = ValidadorTexto.exigirNaoNulo(tipo, TipoDePenalidadeInvalidoException::new);
+        this.tipo = ValidadorTexto.exigirNaoNulo(tipo, TipoPenalidadeInvalidoException::new);
         if (!Double.isFinite(valor) || valor <= 0.0) {
             throw new ValorDeveSerPositivoException();
         }

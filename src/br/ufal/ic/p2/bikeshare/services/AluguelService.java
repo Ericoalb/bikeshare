@@ -14,18 +14,18 @@ import java.util.function.Supplier;
 
 public class AluguelService {
 
-    private final Supplier<RepositorioSistema> repositorioSupplier;
+    private final Supplier<RepositorioSistema> repoSupplier;
     private final Supplier<ConfiguracaoSistema> configSupplier;
     private final UsuarioService usuarioService;
     private final EstacaoService estacaoService;
     private final PlanoService planoService;
 
-    public AluguelService(Supplier<RepositorioSistema> repositorioSupplier,
+    public AluguelService(Supplier<RepositorioSistema> repoSupplier,
                           Supplier<ConfiguracaoSistema> configSupplier,
                           UsuarioService usuarioService,
                           EstacaoService estacaoService,
                           PlanoService planoService) {
-        this.repositorioSupplier = repositorioSupplier;
+        this.repoSupplier = repoSupplier;
         this.configSupplier = configSupplier;
         this.usuarioService = usuarioService;
         this.estacaoService = estacaoService;
@@ -33,10 +33,10 @@ public class AluguelService {
     }
 
     public Aluguel buscarAluguel(String aluguelId)
-            throws IdentificacaoAluguelNaoPodeSerNulaException, AluguelNaoExisteException {
+            throws AluguelIdNulaException, AluguelNaoExisteException {
         String idLimpo = ValidadorTexto.exigirNaoNulo(
-                aluguelId, IdentificacaoAluguelNaoPodeSerNulaException::new);
-        Aluguel aluguel = repositorioSupplier.get().buscarAluguelPorId(idLimpo);
+                aluguelId, AluguelIdNulaException::new);
+        Aluguel aluguel = repoSupplier.get().buscarAluguelPorId(idLimpo);
         if (aluguel == null) {
             throw new AluguelNaoExisteException();
         }
@@ -48,24 +48,24 @@ public class AluguelService {
         Usuario usuario = usuarioService.buscarUsuario(usuarioId);
         Estacao estacao = estacaoService.buscarEstacao(estacaoId);
         Bicicleta bicicleta = estacaoService.buscarBicicleta(bicicletaId);
-        LocalDateTime dataInicio = ValidadorData.validarEConverter(dataStr);
-        validarPreCondicoesRetirada(usuario, estacao, bicicleta);
-        return registrarNovaRetirada(usuario, estacao, bicicleta, dataInicio);
+        LocalDateTime dataInicio = ValidadorData.converterDataHora(dataStr);
+        validarRetirada(usuario, estacao, bicicleta);
+        return registrarRetirada(usuario, estacao, bicicleta, dataInicio);
     }
 
-    private void validarPreCondicoesRetirada(Usuario usuario, Estacao estacao, Bicicleta bicicleta)
+    private void validarRetirada(Usuario usuario, Estacao estacao, Bicicleta bicicleta)
             throws BikeshareException {
-        usuario.validarAptoParaAluguel();
+        usuario.validarParaAluguel();
         if (!estacao.contemBicicleta(bicicleta.getId())) {
-            throw new BicicletaNaoEstaNestaEstacaoException();
+            throw new BicicletaForaDaEstacaoException();
         }
-        bicicleta.validarDisponibilidadeParaRetirada(configSupplier.get());
-        usuario.validarMetodoPagamentoParaRetirada();
+        bicicleta.validarRetirada(configSupplier.get());
+        usuario.validarPagamento();
     }
 
-    private String registrarNovaRetirada(Usuario usuario, Estacao estacao, Bicicleta bicicleta,
+    private String registrarRetirada(Usuario usuario, Estacao estacao, Bicicleta bicicleta,
                                          LocalDateTime dataInicio) throws BikeshareException {
-        RepositorioSistema repo = repositorioSupplier.get();
+        RepositorioSistema repo = repoSupplier.get();
         String aluguelId = repo.gerarProximoIdAluguel();
         Aluguel aluguel = new Aluguel(
                 aluguelId, usuario.getId(), bicicleta.getId(), estacao.getId(), dataInicio);
@@ -80,30 +80,30 @@ public class AluguelService {
             throws BikeshareException {
         Aluguel aluguel = buscarAluguel(aluguelId);
         Estacao estacaoDestino = estacaoService.buscarEstacao(estacaoId);
-        LocalDateTime dataDevolucao = ValidadorData.validarEConverter(dataStr);
-        validarCondicoesDevolucao(aluguel, estacaoDestino, dataDevolucao);
+        LocalDateTime dataDevolucao = ValidadorData.converterDataHora(dataStr);
+        validarDevolucao(aluguel, estacaoDestino, dataDevolucao);
         concluirDevolucao(aluguel, estacaoDestino, dataDevolucao);
     }
 
-    private void validarCondicoesDevolucao(Aluguel aluguel, Estacao estacaoDestino, LocalDateTime dataDevolucao)
-            throws AluguelNaoEstaEmAndamentoException, DataDeDevolucaoAnteriorADataDeRetiradaException,
+    private void validarDevolucao(Aluguel aluguel, Estacao estacaoDestino, LocalDateTime dataDevolucao)
+            throws AluguelNaoAtivoException, DevolucaoAntesRetiradaException,
                    EstacaoCheiaException {
-        if (!aluguel.isEmAndamento()) throw new AluguelNaoEstaEmAndamentoException();
+        if (!aluguel.isEmAndamento()) throw new AluguelNaoAtivoException();
         if (dataDevolucao.isBefore(aluguel.getDataInicio())) {
-            throw new DataDeDevolucaoAnteriorADataDeRetiradaException();
+            throw new DevolucaoAntesRetiradaException();
         }
         if (estacaoDestino.getVagasDisponiveis() <= 0) throw new EstacaoCheiaException();
     }
 
     private void concluirDevolucao(Aluguel aluguel, Estacao estacaoDestino, LocalDateTime dataDevolucao)
             throws BikeshareException {
-        RepositorioSistema repo = repositorioSupplier.get();
+        RepositorioSistema repo = repoSupplier.get();
         ConfiguracaoSistema config = configSupplier.get();
         Usuario usuario = repo.buscarUsuarioPorId(aluguel.getUsuarioId());
         Bicicleta bicicleta = repo.buscarBicicletaPorId(aluguel.getBicicletaId());
         long minutos = Duration.between(aluguel.getDataInicio(), dataDevolucao).toMinutes();
 
-        if (minutos > config.getTempoMaximoAluguelMinutos()) {
+        if (minutos > config.getTempoMaximoMinutos()) {
             processarExpiracao(aluguel, usuario, bicicleta, estacaoDestino, dataDevolucao, config);
             return;
         }
@@ -137,9 +137,9 @@ public class AluguelService {
     private void finalizarComCobranca(Aluguel aluguel, Usuario usuario, Bicicleta bicicleta,
                                       Estacao estacaoDestino, LocalDateTime dataDevolucao,
                                       long minutos, ConfiguracaoSistema config) throws BikeshareException {
-        Plano plano = planoService.resolverPlanoTarifacao(usuario.getPlano());
+        Plano plano = planoService.resolverPlano(usuario.getPlano());
         double total = plano.calcularValorBase(minutos)
-                + bicicleta.calcularTarifaAdicional(minutos, config);
+                + bicicleta.calcularAdicional(minutos, config);
         usuario.debitarParaAluguel(total);
         aluguel.finalizar(estacaoDestino.getId(), dataDevolucao, total);
         bicicleta.devolverParaEstacao(estacaoDestino.getId());
@@ -148,19 +148,19 @@ public class AluguelService {
     }
 
     public String getAtributoAluguel(String aluguelId, String atributo)
-            throws IdentificacaoAluguelNaoPodeSerNulaException, AluguelNaoExisteException,
-                   AtributoNaoExisteException, AluguelAindaEstaEmAndamentoException {
+            throws AluguelIdNulaException, AluguelNaoExisteException,
+                   AtributoNaoExisteException, AluguelEmAndamentoException {
         return buscarAluguel(aluguelId).getAtributo(atributo);
     }
 
     public String getHistoricoAlugueis(String usuarioId)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
+            throws UsuarioIdNulaException, UsuarioNaoExisteException,
                    AtributoNaoExisteException {
         return getHistoricoAlugueis(usuarioId, "quantidade");
     }
 
     public String getHistoricoAlugueis(String usuarioId, String atributo)
-            throws IdentificacaoUsuarioNaoPodeSerNulaException, UsuarioNaoExisteException,
+            throws UsuarioIdNulaException, UsuarioNaoExisteException,
                    AtributoNaoExisteException {
         Usuario usuario = usuarioService.buscarUsuario(usuarioId);
         String atributoLimpo = ValidadorTexto.exigirNaoNulo(atributo, AtributoNaoExisteException::new);
@@ -175,7 +175,7 @@ public class AluguelService {
 
     private int contarAlugueisUsuario(String usuarioId) {
         int count = 0;
-        for (Aluguel aluguel : repositorioSupplier.get().listarAlugueis()) {
+        for (Aluguel aluguel : repoSupplier.get().listarAlugueis()) {
             if (aluguel.getUsuarioId().equals(usuarioId)) count++;
         }
         return count;
@@ -183,7 +183,7 @@ public class AluguelService {
 
     private double somarGastosUsuario(String usuarioId) {
         double total = 0.0;
-        for (Aluguel aluguel : repositorioSupplier.get().listarAlugueis()) {
+        for (Aluguel aluguel : repoSupplier.get().listarAlugueis()) {
             if (aluguel.getUsuarioId().equals(usuarioId) && aluguel.getValorCobrado() != null) {
                 total += aluguel.getValorCobrado();
             }
@@ -193,12 +193,12 @@ public class AluguelService {
 
     public String getTotalFaturado(String dataInicial, String dataFinal)
             throws DataNaoPodeSerNulaException, DataInvalidaException,
-                   DataFinalAnteriorADataInicialException {
-        LocalDate dataIni = ValidadorData.validarEConverterDataApenas(dataInicial);
-        LocalDate dataFim = ValidadorData.validarEConverterDataApenas(dataFinal);
-        if (dataFim.isBefore(dataIni)) throw new DataFinalAnteriorADataInicialException();
+                   DataFinalAnteriorException {
+        LocalDate dataIni = ValidadorData.converterData(dataInicial);
+        LocalDate dataFim = ValidadorData.converterData(dataFinal);
+        if (dataFim.isBefore(dataIni)) throw new DataFinalAnteriorException();
         double total = 0.0;
-        for (Aluguel aluguel : repositorioSupplier.get().listarAlugueis()) {
+        for (Aluguel aluguel : repoSupplier.get().listarAlugueis()) {
             if (aluguel.getDataFim() != null && aluguel.getValorCobrado() != null) {
                 LocalDate devolucao = aluguel.getDataFim().toLocalDate();
                 if (!devolucao.isBefore(dataIni) && !devolucao.isAfter(dataFim)) {

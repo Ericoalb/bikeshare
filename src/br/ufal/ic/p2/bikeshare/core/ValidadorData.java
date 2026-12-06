@@ -9,28 +9,28 @@ import java.time.LocalTime;
 
 public class ValidadorData {
 
-    public static LocalDateTime validarEConverter(String dataStr)
+    public static LocalDateTime converterDataHora(String dataStr)
             throws DataNaoPodeSerNulaException, DataInvalidaException {
         String texto = ValidadorTexto.exigirNaoNulo(dataStr, DataNaoPodeSerNulaException::new);
         String[] partes = texto.split(" ");
         if (partes.length != 2) {
             throw new DataInvalidaException();
         }
-        LocalDate data = converterData(partes[0]);
-        LocalTime hora = converterHora(partes[1]);
+        LocalDate data = parseData(partes[0]);
+        LocalTime hora = parseHora(partes[1]);
         return LocalDateTime.of(data, hora);
     }
 
-    public static LocalDate validarEConverterDataApenas(String dataStr)
+    public static LocalDate converterData(String dataStr)
             throws DataNaoPodeSerNulaException, DataInvalidaException {
         String texto = ValidadorTexto.exigirNaoNulo(dataStr, DataNaoPodeSerNulaException::new);
         if (texto.contains(" ") || texto.contains(":")) {
             throw new DataInvalidaException();
         }
-        return converterData(texto);
+        return parseData(texto);
     }
 
-    private static LocalDate converterData(String dataParte) throws DataInvalidaException {
+    private static LocalDate parseData(String dataParte) throws DataInvalidaException {
         String[] partesData = dataParte.split("/");
         if (partesData.length != 3) {
             throw new DataInvalidaException();
@@ -48,7 +48,7 @@ public class ValidadorData {
         }
     }
 
-    private static LocalTime converterHora(String horaParte) throws DataInvalidaException {
+    private static LocalTime parseHora(String horaParte) throws DataInvalidaException {
         String[] partesHora = horaParte.split(":");
         if (partesHora.length != 2) {
             throw new DataInvalidaException();

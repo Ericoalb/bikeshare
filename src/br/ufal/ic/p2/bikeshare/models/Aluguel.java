@@ -22,16 +22,16 @@ public class Aluguel implements Serializable {
     private Double valorCobrado = null;
 
     public Aluguel(String id, String usuarioId, String bicicletaId, String estacaoOrigemId, LocalDateTime dataInicio)
-            throws IdentificacaoAluguelNaoPodeSerNulaException, IdentificacaoUsuarioNaoPodeSerNulaException,
-                   IdentificacaoBicicletaNaoPodeSerNulaException, IdentificacaoEstacaoNaoPodeSerNulaException,
+            throws AluguelIdNulaException, UsuarioIdNulaException,
+                   BicicletaIdNulaException, EstacaoIdNulaException,
                    DataNaoPodeSerNulaException {
-        this.id = ValidadorTexto.exigirNaoNulo(id, IdentificacaoAluguelNaoPodeSerNulaException::new);
+        this.id = ValidadorTexto.exigirNaoNulo(id, AluguelIdNulaException::new);
         this.usuarioId = ValidadorTexto.exigirNaoNulo(
-                usuarioId, IdentificacaoUsuarioNaoPodeSerNulaException::new);
+                usuarioId, UsuarioIdNulaException::new);
         this.bicicletaId = ValidadorTexto.exigirNaoNulo(
-                bicicletaId, IdentificacaoBicicletaNaoPodeSerNulaException::new);
+                bicicletaId, BicicletaIdNulaException::new);
         this.estacaoOrigemId = ValidadorTexto.exigirNaoNulo(
-                estacaoOrigemId, IdentificacaoEstacaoNaoPodeSerNulaException::new);
+                estacaoOrigemId, EstacaoIdNulaException::new);
         if (dataInicio == null) {
             throw new DataNaoPodeSerNulaException();
         }
@@ -51,34 +51,34 @@ public class Aluguel implements Serializable {
     public boolean isEmAndamento() { return "emAndamento".equals(estado); }
 
     public void finalizar(String estacaoDestinoId, LocalDateTime dataFim, double valorCobrado)
-            throws AluguelNaoEstaEmAndamentoException, IdentificacaoEstacaoNaoPodeSerNulaException,
-                   DataNaoPodeSerNulaException, ValorDeveSerNaoNegativoException {
+            throws AluguelNaoAtivoException, EstacaoIdNulaException,
+                   DataNaoPodeSerNulaException, ValorNegativoException {
         if (!Double.isFinite(valorCobrado) || valorCobrado < 0.0) {
-            throw new ValorDeveSerNaoNegativoException();
+            throw new ValorNegativoException();
         }
         encerrarComEstado("finalizado", estacaoDestinoId, dataFim, valorCobrado);
     }
 
     public void cancelar(String estacaoDestinoId, LocalDateTime dataFim)
-            throws AluguelNaoEstaEmAndamentoException, IdentificacaoEstacaoNaoPodeSerNulaException,
+            throws AluguelNaoAtivoException, EstacaoIdNulaException,
                    DataNaoPodeSerNulaException {
         encerrarComEstado("cancelado", estacaoDestinoId, dataFim, 0.0);
     }
 
     public void expirar(String estacaoDestinoId, LocalDateTime dataFim)
-            throws AluguelNaoEstaEmAndamentoException, IdentificacaoEstacaoNaoPodeSerNulaException,
+            throws AluguelNaoAtivoException, EstacaoIdNulaException,
                    DataNaoPodeSerNulaException {
         encerrarComEstado("expirado", estacaoDestinoId, dataFim, 0.0);
     }
 
     private void encerrarComEstado(String novoEstado, String destinoId, LocalDateTime fim, double valor)
-            throws AluguelNaoEstaEmAndamentoException, IdentificacaoEstacaoNaoPodeSerNulaException,
+            throws AluguelNaoAtivoException, EstacaoIdNulaException,
                    DataNaoPodeSerNulaException {
         if (!isEmAndamento()) {
-            throw new AluguelNaoEstaEmAndamentoException();
+            throw new AluguelNaoAtivoException();
         }
         String destino = ValidadorTexto.exigirNaoNulo(
-                destinoId, IdentificacaoEstacaoNaoPodeSerNulaException::new);
+                destinoId, EstacaoIdNulaException::new);
         if (fim == null) {
             throw new DataNaoPodeSerNulaException();
         }
@@ -93,7 +93,7 @@ public class Aluguel implements Serializable {
     }
 
     public String getAtributo(String atributo)
-            throws AtributoNaoExisteException, AluguelAindaEstaEmAndamentoException {
+            throws AtributoNaoExisteException, AluguelEmAndamentoException {
         if (atributo == null || atributo.trim().isEmpty()) {
             throw new AtributoNaoExisteException();
         }
@@ -106,14 +106,14 @@ public class Aluguel implements Serializable {
             case "fim":
             case "estacaoDestino":
             case "valorCobrado":
-                return obterAtributoEncerrado(atributo);
+                return atributoEncerrado(atributo);
             default: throw new AtributoNaoExisteException();
         }
     }
 
-    private String obterAtributoEncerrado(String atributo) throws AluguelAindaEstaEmAndamentoException {
+    private String atributoEncerrado(String atributo) throws AluguelEmAndamentoException {
         if (isEmAndamento()) {
-            throw new AluguelAindaEstaEmAndamentoException();
+            throw new AluguelEmAndamentoException();
         }
         if ("fim".equals(atributo)) return formatarData(dataFim);
         if ("estacaoDestino".equals(atributo)) return estacaoDestinoId;

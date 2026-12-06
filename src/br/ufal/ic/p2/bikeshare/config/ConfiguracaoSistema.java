@@ -11,14 +11,14 @@ public class ConfiguracaoSistema implements Serializable {
     private static final long serialVersionUID = 1L;
     private static final String ARQUIVO_CONFIG = "bikeshare.properties";
 
-    private double tarifaAvulsoPorMinuto = 0.50;
-    private int franquiaAssinanteMinutos = 60;
-    private double tarifaAssinanteExcedentePorMinuto = 0.30;
-    private double mensalidadeAssinantePadrao = 30.0;
-    private double tarifaEletricaAdicionalPorMinuto = 0.20;
-    private int bateriaMinimaEletrica = 15;
+    private double tarifaAvulso = 0.50;
+    private int franquiaAssinante = 60;
+    private double excedenteAssinante = 0.30;
+    private double mensalidadeAssinante = 30.0;
+    private double adicionalEletrica = 0.20;
+    private int bateriaMinima = 15;
     private long carenciaMinutos = 2;
-    private long tempoMaximoAluguelMinutos = 1440;
+    private long tempoMaximoMinutos = 1440;
     private double multaExpiracao = 10.0;
 
     public static ConfiguracaoSistema carregar() throws ConfiguracaoInvalidaException {
@@ -43,17 +43,17 @@ public class ConfiguracaoSistema implements Serializable {
     }
 
     private void aplicarPropriedades(Properties props) throws ConfiguracaoInvalidaException {
-        tarifaAvulsoPorMinuto = lerDouble(props, "tarifa.avulso.porMinuto", tarifaAvulsoPorMinuto, 0.0);
-        franquiaAssinanteMinutos = lerInt(props, "tarifa.assinante.franquiaMinutos", franquiaAssinanteMinutos, 0);
-        tarifaAssinanteExcedentePorMinuto = lerDouble(
-                props, "tarifa.assinante.excedentePorMinuto", tarifaAssinanteExcedentePorMinuto, 0.0);
-        mensalidadeAssinantePadrao = lerDouble(
-                props, "tarifa.assinante.mensalidadePadrao", mensalidadeAssinantePadrao, 0.0);
-        tarifaEletricaAdicionalPorMinuto = lerDouble(
-                props, "tarifa.eletrica.adicionalPorMinuto", tarifaEletricaAdicionalPorMinuto, 0.0);
-        bateriaMinimaEletrica = lerInt(props, "bicicleta.eletrica.bateriaMinima", bateriaMinimaEletrica, 0);
+        tarifaAvulso = lerDouble(props, "tarifa.avulso.porMinuto", tarifaAvulso, 0.0);
+        franquiaAssinante = lerInt(props, "tarifa.assinante.franquiaMinutos", franquiaAssinante, 0);
+        excedenteAssinante = lerDouble(
+                props, "tarifa.assinante.excedentePorMinuto", excedenteAssinante, 0.0);
+        mensalidadeAssinante = lerDouble(
+                props, "tarifa.assinante.mensalidadePadrao", mensalidadeAssinante, 0.0);
+        adicionalEletrica = lerDouble(
+                props, "tarifa.eletrica.adicionalPorMinuto", adicionalEletrica, 0.0);
+        bateriaMinima = lerInt(props, "bicicleta.eletrica.bateriaMinima", bateriaMinima, 0);
         carenciaMinutos = lerLong(props, "aluguel.carenciaMinutos", carenciaMinutos, 0);
-        tempoMaximoAluguelMinutos = lerLong(props, "aluguel.tempoMaximoMinutos", tempoMaximoAluguelMinutos, 1);
+        tempoMaximoMinutos = lerLong(props, "aluguel.tempoMaximoMinutos", tempoMaximoMinutos, 1);
         multaExpiracao = lerDouble(props, "aluguel.multaExpiracao", multaExpiracao, 0.0);
     }
 
@@ -96,13 +96,13 @@ public class ConfiguracaoSistema implements Serializable {
         }
     }
 
-    public double getTarifaAvulsoPorMinuto() { return tarifaAvulsoPorMinuto; }
-    public int getFranquiaAssinanteMinutos() { return franquiaAssinanteMinutos; }
-    public double getTarifaAssinanteExcedentePorMinuto() { return tarifaAssinanteExcedentePorMinuto; }
-    public double getMensalidadeAssinantePadrao() { return mensalidadeAssinantePadrao; }
-    public double getTarifaEletricaAdicionalPorMinuto() { return tarifaEletricaAdicionalPorMinuto; }
-    public int getBateriaMinimaEletrica() { return bateriaMinimaEletrica; }
+    public double getTarifaAvulso() { return tarifaAvulso; }
+    public int getFranquiaAssinante() { return franquiaAssinante; }
+    public double getExcedenteAssinante() { return excedenteAssinante; }
+    public double getMensalidadeAssinante() { return mensalidadeAssinante; }
+    public double getAdicionalEletrica() { return adicionalEletrica; }
+    public int getBateriaMinima() { return bateriaMinima; }
     public long getCarenciaMinutos() { return carenciaMinutos; }
-    public long getTempoMaximoAluguelMinutos() { return tempoMaximoAluguelMinutos; }
+    public long getTempoMaximoMinutos() { return tempoMaximoMinutos; }
     public double getMultaExpiracao() { return multaExpiracao; }
 }
